@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Education System Simulator</title>
+  <style>
+    /* ── Reset & base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f5f4f0;
+      color: #1a1a18;
+      min-height: 100vh;
+      padding: 24px 16px;
+    }
+
+    /* ── Layout ── */
+    .container { max-width: 860px; margin: 0 auto; }
+    .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+    .header-left h1 { font-size: 20px; font-weight: 500; }
+    .header-left p  { font-size: 13px; color: #5f5e5a; margin-top: 3px; }
+
+    /* ── Tabs ── */
+    .tabs { display: flex; gap: 4px; border-bottom: 1px solid #d3d1c7; margin-bottom: 20px; }
+    .tab  { font-size: 13px; padding: 7px 14px; border: none; background: none;
+            color: #5f5e5a; cursor: pointer; border-bottom: 2px solid transparent;
+            margin-bottom: -1px; border-radius: 4px 4px 0 0; }
+    .tab:hover  { background: #eeede8; }
+    .tab.active { color: #1a1a18; font-weight: 500; border-bottom-color: #534ab7; }
+    .section { display: none; } .section.active { display: block; }
+
+    /* ── Cards ── */
+    .card        { background: #eeede8; border-radius: 8px; padding: 14px; }
+    .card-raised { background: #fff; border: 0.5px solid #d3d1c7; border-radius: 12px; padding: 16px 20px; }
+
+    /* ── Metric cards ── */
+    .metrics-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+    .metric-label { font-size: 11px; color: #5f5e5a; margin-bottom: 4px; }
+    .metric-val   { font-size: 22px; font-weight: 500; }
+    .metric-sub   { font-size: 11px; color: #888780; margin-top: 2px; }
+
+    /* ── Grid helpers ── */
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+    /* ── Section title ── */
+    .section-title { font-size: 14px; font-weight: 500; margin-bottom: 12px; }
+
+    /* ── Rows (label + slider + value) ── */
+    .row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .row label { font-size: 13px; color: #5f5e5a; min-width: 150px; }
+    .row input[type=range] { flex: 1; accent-color: #534ab7; }
+    .row .val { font-size: 13px; font-weight: 500; min-width: 36px; text-align: right; }
+
+    /* ── Bar ── */
+    .bar-wrap { flex: 1; background: #d3d1c7; border-radius: 4px; height: 7px; overflow: hidden; }
+    .bar { height: 100%; border-radius: 4px; transition: width 0.5s ease; }
+    .bar-purple { background: #7f77dd; }
+    .bar-teal   { background: #1d9e75; }
+    .bar-amber  { background: #ba7517; }
+    .bar-blue   { background: #378add; }
+
+    /* ── Tags / badges ── */
+    .tag { display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: 4px; font-weight: 500; }
+    .tag-purple { background: #eeedfe; color: #3c3489; }
+    .tag-teal   { background: #e1f5ee; color: #085041; }
+    .tag-amber  { background: #faeeda; color: #633806; }
+    .tag-coral  { background: #faece7; color: #712b13; }
+    .tag-blue   { background: #e6f1fb; color: #0c447c; }
+    .tag-green  { background: #eaf3de; color: #27500a; }
+    .tag-red    { background: #fcebeb; color: #791f1f; }
+
+    /* ── Region cards ── */
+    .region-card { border: 0.5px solid #d3d1c7; border-radius: 12px; padding: 14px;
+                   background: #fff; cursor: pointer; transition: border-color 0.2s; }
+    .region-card:hover    { border-color: #7f77dd; }
+    .region-card.selected { border: 2px solid #534ab7; }
+    .region-name  { font-size: 14px; font-weight: 500; margin-bottom: 8px; }
+    .region-stat  { font-size: 12px; color: #5f5e5a; margin-bottom: 3px;
+                    display: flex; justify-content: space-between; }
+
+    /* ── Module rows ── */
+    .module-row { display: flex; align-items: center; justify-content: space-between;
+                  padding: 8px 0; border-bottom: 0.5px solid #e8e7e2; }
+    .module-row:last-child { border-bottom: none; }
+    .module-name { font-size: 13px; }
+
+    /* ── Officer table ── */
+    .officer-head,
+    .officer-row { display: grid; grid-template-columns: 1fr 72px 72px 72px 90px;
+                   gap: 8px; align-items: center; padding: 8px 0;
+                   border-bottom: 0.5px solid #e8e7e2; font-size: 13px; }
+    .officer-row:last-child { border-bottom: none; }
+    .officer-head { font-size: 11px; color: #888780; }
+    .score-chip { font-size: 12px; font-weight: 500; padding: 2px 7px;
+                  border-radius: 4px; text-align: center; }
+    .score-hi { background: #eaf3de; color: #27500a; }
+    .score-md { background: #faeeda; color: #633806; }
+    .score-lo { background: #fcebeb; color: #791f1f; }
+
+    /* ── Buttons ── */
+    .btn { font-size: 13px; padding: 7px 16px; border: 0.5px solid #b4b2a9;
+           border-radius: 8px; background: none; color: #1a1a18; cursor: pointer; }
+    .btn:hover   { background: #eeede8; }
+    .btn-primary { background: #534ab7; color: #eeedfe; border-color: #534ab7; }
+    .btn-primary:hover { background: #3c3489; border-color: #3c3489; }
+
+    /* ── Alerts ── */
+    .alert { padding: 10px 14px; border-radius: 8px; font-size: 13px;
+             margin-bottom: 10px; line-height: 1.5; }
+    .alert-info { background: #e6f1fb; color: #0c447c; border: 0.5px solid #85b7eb; }
+    .alert-warn { background: #faeeda; color: #633806; border: 0.5px solid #ef9f27; }
+    .alert-ok   { background: #eaf3de; color: #27500a; border: 0.5px solid #97c459; }
+
+    /* ── Misc ── */
+    .divider { border: none; border-top: 0.5px solid #d3d1c7; margin: 16px 0; }
+    .cycle-badge { font-size: 11px; padding: 2px 8px; border-radius: 4px;
+                   background: #eeedfe; color: #3c3489; font-weight: 500; }
+    .tip { background: #e6f1fb; border: 0.5px solid #85b7eb; border-radius: 8px;
+           padding: 10px 14px; font-size: 12px; color: #0c447c; margin-top: 10px; line-height: 1.6; }
+    .log-box { font-size: 12px; color: #5f5e5a; line-height: 1.8;
+               max-height: 130px; overflow-y: auto; }
+
+    /* ── Responsive ── */
+    @media (max-width: 600px) {
+      .metrics-grid { grid-template-columns: repeat(2, 1fr); }
+      .grid2        { grid-template-columns: 1fr; }
+      .officer-head,
+      .officer-row  { grid-template-columns: 1fr 60px 60px 72px; }
+      .officer-head span:nth-child(3),
+      .officer-row  span:nth-child(3) { display: none; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-left">
+      <h1>Education system simulator</h1>
+      <p>Adaptive multi-level model — cycle <span id="cycle-label" class="cycle-badge">1</span></p>
+    </div>
+    <button class="btn btn-primary" onclick="runCycle()">Run cycle →</button>
+  </div>
+
+  <!-- Alerts -->
+  <div id="alerts"></div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('overview',this)">Overview</button>
+    <button class="tab" onclick="showTab('regions',this)">Regions</button>
+    <button class="tab" onclick="showTab('curriculum',this)">Curriculum</button>
+    <button class="tab" onclick="showTab('accountability',this)">Accountability</button>
+    <button class="tab" onclick="showTab('funding',this)">Funding</button>
+  </div>
+
+  <!-- ══ OVERVIEW ══ -->
+  <div id="overview" class="section active">
+    <div class="metrics-grid">
+      <div class="card">
+        <div class="metric-label">Global literacy index</div>
+        <div class="metric-val" id="m-literacy">—</div>
+        <div class="metric-sub" id="ms-literacy">baseline</div>
+      </div>
+      <div class="card">
+        <div class="metric-label">Critical thinking</div>
+        <div class="metric-val" id="m-critical">—</div>
+        <div class="metric-sub" id="ms-critical">baseline</div>
+      </div>
+      <div class="card">
+        <div class="metric-label">Civic participation</div>
+        <div class="metric-val" id="m-civic">—</div>
+        <div class="metric-sub" id="ms-civic">baseline</div>
+      </div>
+      <div class="card">
+        <div class="metric-label">Digital competency</div>
+        <div class="metric-val" id="m-digital">—</div>
+        <div class="metric-sub" id="ms-digital">baseline</div>
+      </div>
+    </div>
+
+    <div class="card-raised" style="margin-bottom:14px">
+      <div class="section-title">Global outcome trends</div>
+      <div id="trend-bars"></div>
+    </div>
+
+    <div class="card-raised">
+      <div class="section-title">System log</div>
+      <div id="log" class="log-box"></div>
+    </div>
+  </div>
+
+  <!-- ══ REGIONS ══ -->
+  <div id="regions" class="section">
+    <p style="font-size:13px;color:#5f5e5a;margin-bottom:12px">Click a region to view details and data source weights.</p>
+    <div class="grid2" id="region-grid"></div>
+    <div id="region-detail" style="margin-top:16px"></div>
+  </div>
+
+  <!-- ══ CURRICULUM ══ -->
+  <div id="curriculum" class="section">
+    <div class="grid2" style="margin-bottom:16px">
+      <div class="card-raised">
+        <div class="section-title">Core global curriculum</div>
+        <p style="font-size:12px;color:#5f5e5a;margin-bottom:10px">Universal baseline — always active</p>
+        <div id="core-modules"></div>
+      </div>
+      <div class="card-raised">
+        <div class="section-title">Adaptive local modules</div>
+        <p style="font-size:12px;color:#5f5e5a;margin-bottom:10px">Deployed when regional data triggers them</p>
+        <div id="local-modules"></div>
+      </div>
+    </div>
+    <div class="card-raised">
+      <div class="section-title">Independent body — data source weights</div>
+      <p style="font-size:12px;color:#5f5e5a;margin-bottom:12px">Drag to adjust how much each input influences curriculum decisions</p>
+      <div class="row"><label>Local surveys</label>
+        <input type="range" min="0" max="100" value="35" id="w-local" oninput="updateWeights()">
+        <span class="val" id="wv-local">35%</span></div>
+      <div class="row"><label>Government assessments</label>
+        <input type="range" min="0" max="100" value="25" id="w-gov" oninput="updateWeights()">
+        <span class="val" id="wv-gov">25%</span></div>
+      <div class="row"><label>Global / independent eval</label>
+        <input type="range" min="0" max="100" value="25" id="w-global" oninput="updateWeights()">
+        <span class="val" id="wv-global">25%</span></div>
+      <div class="row"><label>Citizen feedback</label>
+        <input type="range" min="0" max="100" value="15" id="w-citizen" oninput="updateWeights()">
+        <span class="val" id="wv-citizen">15%</span></div>
+      <p style="font-size:12px;color:#888780;margin-top:4px">Bias risk index: <strong id="bias-index">low</strong></p>
+    </div>
+  </div>
+
+  <!-- ══ ACCOUNTABILITY ══ -->
+  <div id="accountability" class="section">
+    <div class="card-raised" style="margin-bottom:16px">
+      <div class="officer-head">
+        <span>Officer / region</span>
+        <span style="text-align:center">Literacy</span>
+        <span style="text-align:center">Critical</span>
+        <span style="text-align:center">Civic</span>
+        <span style="text-align:center">Status</span>
+      </div>
+      <div id="officer-table"></div>
+    </div>
+    <div class="card-raised">
+      <div class="section-title">Performance thresholds</div>
+      <div class="row"><label>Satisfactory (min score)</label>
+        <input type="range" min="30" max="80" value="55" id="thresh-ok" step="1"
+               oninput="document.getElementById('tv-ok').textContent=this.value+'%';renderOfficers()">
+        <span class="val" id="tv-ok">55%</span></div>
+      <div class="row"><label>Review trigger (below)</label>
+        <input type="range" min="20" max="60" value="40" id="thresh-warn" step="1"
+               oninput="document.getElementById('tv-warn').textContent=this.value+'%';renderOfficers()">
+        <span class="val" id="tv-warn">40%</span></div>
+    </div>
+  </div>
+
+  <!-- ══ FUNDING ══ -->
+  <div id="funding" class="section">
+    <div class="card-raised" style="margin-bottom:16px">
+      <div class="section-title">Global education fund</div>
+      <div class="row"><label>National base investment</label>
+        <input type="range" min="10" max="60" value="30" step="1" id="f-national" oninput="updateFunding()">
+        <span class="val" id="fv-national">30%</span></div>
+      <div class="row"><label>Global cooperation pool</label>
+        <input type="range" min="5" max="50" value="20" step="1" id="f-global" oninput="updateFunding()">
+        <span class="val" id="fv-global">20%</span></div>
+      <div class="row"><label>Performance-linked share</label>
+        <input type="range" min="5" max="40" value="15" step="1" id="f-perf" oninput="updateFunding()">
+        <span class="val" id="fv-perf">15%</span></div>
+      <hr class="divider">
+      <div id="fund-alloc"></div>
+    </div>
+    <div class="card-raised">
+      <div class="section-title">Fund allocation by need score</div>
+      <div id="fund-bars"></div>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<script>
+/* ═══════════════════════════════════════════
+   STATE — the simulation's memory
+   Edit the regions array to customize your model.
+   Each region has: name, need (0-100), and four outcome metrics (0-100).
+═══════════════════════════════════════════ */
+const state = {
+  cycle: 1,
+  weights: { local:35, gov:25, global:25, citizen:15 },
+  thresholds: { ok:55, warn:40 },
+  funding: { national:30, global:20, perf:15 },
+  selectedRegion: null,
+  log: [],
+  history: [],
+
+  /* ── REGIONS ──────────────────────────────
+     To add a region: copy one block, change the values, add a comma after the previous one.
+     need     = urgency score (higher = more funding priority)
+     literacy = % of population with baseline literacy
+     critical = % showing critical thinking ability
+     civic    = % civic participation
+     digital  = % digital competency
+     issues   = tags shown on the card (labels only, no logic attached)
+     officer  = name of the assigned education officer
+  ─────────────────────────────────────────── */
+  regions: [
+    { id:'r1', name:'South Asia',         need:82, literacy:48, critical:31, civic:29, digital:35,
+      issues:['digital literacy','civic education','misinformation'],   officer:'Priya Sharma'   },
+    { id:'r2', name:'Sub-Saharan Africa',  need:88, literacy:41, critical:28, civic:24, digital:22,
+      issues:['foundational literacy','financial skills','infrastructure'], officer:'Amara Diallo' },
+    { id:'r3', name:'Latin America',       need:61, literacy:67, critical:49, civic:43, digital:52,
+      issues:['civic participation','critical media','inequality'],      officer:'Carlos Vega'    },
+    { id:'r4', name:'Eastern Europe',      need:44, literacy:79, critical:58, civic:51, digital:61,
+      issues:['digital misinformation','civic trust'],                   officer:'Marta Kovacs'   },
+    { id:'r5', name:'Southeast Asia',      need:55, literacy:72, critical:47, civic:42, digital:58,
+      issues:['critical thinking','digital literacy'],                   officer:'Nadia Tan'      },
+    { id:'r6', name:'MENA',                need:68, literacy:61, critical:39, civic:33, digital:45,
+      issues:['civic awareness','information access','gender equity'],   officer:'Layla Hassan'   },
+  ],
+
+  /* ── MODULES ─────────────────────────────
+     core: always deployed.
+     local: deployed automatically when the trigger condition is met.
+     trigger format:  "metric<value"  or  "metric>value"
+                      metric can be: literacy, critical, civic, digital, need (uses average need)
+  ─────────────────────────────────────────── */
+  modules: {
+    core: [
+      { name:'Critical thinking & logic',     impact:'critical' },
+      { name:'Mathematics & basic sciences',  impact:'literacy'  },
+      { name:'Digital literacy fundamentals', impact:'digital'   },
+      { name:'Civic understanding',           impact:'civic'     },
+    ],
+    local: [
+      { name:'Advanced digital literacy',  trigger:'digital<50', impact:'digital'         },
+      { name:'Civic deepening',            trigger:'civic<40',   impact:'civic'            },
+      { name:'Financial & practical skills',trigger:'need>70',   impact:'literacy'         },
+      { name:'Anti-misinformation program',trigger:'digital<45', impact:'critical'         },
+      { name:'Gender equity module',       trigger:'need>65',    impact:'literacy,civic'   },
+      { name:'Infrastructure literacy',    trigger:'need>80',    impact:'literacy'         },
+    ]
+  }
+};
+
+/* ═══════════════════════════════════════════
+   HELPERS
+═══════════════════════════════════════════ */
+function avg(key){
+  return Math.round(state.regions.reduce((s,r) => s + r[key], 0) / state.regions.length);
+}
+function globalMetrics(){
+  return { literacy:avg('literacy'), critical:avg('critical'), civic:avg('civic'), digital:avg('digital') };
+}
+function deployedModules(){
+  const m = globalMetrics();
+  const avgNeed = Math.round(state.regions.reduce((s,r) => s+r.need, 0) / state.regions.length);
+  return state.modules.local.filter(mod => {
+    const t = mod.trigger;
+    if(t.includes('<')){ const [k,v]=t.split('<'); return m[k] < parseInt(v); }
+    if(t.includes('>')){ const [k,v]=t.split('>');
+      return (k==='need' ? avgNeed : m[k]) > parseInt(v); }
+    return false;
+  });
+}
+function addLog(msg){
+  state.log.unshift(msg);
+  if(state.log.length > 20) state.log.pop();
+  const el = document.getElementById('log');
+  if(el) el.innerHTML = state.log.map(l=>`<div>${l}</div>`).join('');
+}
+
+/* ═══════════════════════════════════════════
+   TAB SWITCHING
+═══════════════════════════════════════════ */
+function showTab(id, btn){
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+/* ═══════════════════════════════════════════
+   RENDER FUNCTIONS — update the screen
+═══════════════════════════════════════════ */
+function renderMetrics(){
+  const m    = globalMetrics();
+  const prev = state.history.length > 0 ? state.history[state.history.length-1] : null;
+  ['literacy','critical','civic','digital'].forEach(k => {
+    const el = document.getElementById('m-'+k);
+    const sub = document.getElementById('ms-'+k);
+    if(!el) return;
+    const diff  = prev ? m[k] - prev[k] : 0;
+    const color = diff > 0 ? '#1d9e75' : diff < 0 ? '#d85a30' : '';
+    const arrow = diff > 0 ? ' +'+diff+'%' : diff < 0 ? ' '+diff+'%' : '';
+    el.innerHTML = m[k]+'%<span style="font-size:13px;color:'+color+'">'+arrow+'</span>';
+    if(sub) sub.textContent = state.cycle === 1 ? 'baseline' : 'cycle '+(state.cycle-1)+'→'+state.cycle;
+  });
+}
+
+function renderTrendBars(){
+  const m = globalMetrics();
+  const rows = [
+    { label:'Literacy',          key:'literacy', cls:'bar-purple' },
+    { label:'Critical thinking', key:'critical', cls:'bar-teal'   },
+    { label:'Civic participation',key:'civic',   cls:'bar-amber'  },
+    { label:'Digital competency',key:'digital',  cls:'bar-blue'   },
+  ];
+  document.getElementById('trend-bars').innerHTML = rows.map(r => `
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:9px">
+      <span style="font-size:12px;color:#5f5e5a;min-width:140px">${r.label}</span>
+      <div class="bar-wrap"><div class="bar ${r.cls}" style="width:${m[r.key]}%"></div></div>
+      <span style="font-size:13px;font-weight:500;min-width:36px">${m[r.key]}%</span>
+    </div>`).join('');
+}
+
+function renderRegions(){
+  document.getElementById('region-grid').innerHTML = state.regions.map(r => `
+    <div class="region-card ${state.selectedRegion===r.id?'selected':''}" onclick="selectRegion('${r.id}')">
+      <div class="region-name">${r.name}</div>
+      <div class="region-stat"><span>Literacy</span>    <strong>${r.literacy}%</strong></div>
+      <div class="region-stat"><span>Critical thinking</span><strong>${r.critical}%</strong></div>
+      <div class="region-stat"><span>Civic</span>       <strong>${r.civic}%</strong></div>
+      <div class="region-stat"><span>Digital</span>     <strong>${r.digital}%</strong></div>
+      <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:4px">
+        ${r.issues.map(i=>`<span class="tag tag-purple">${i}</span>`).join('')}
+      </div>
+      <div style="margin-top:8px;font-size:11px;color:#888780">
+        Need score: <strong>${r.need}</strong>/100
+      </div>
+    </div>`).join('');
+}
+
+function selectRegion(id){
+  state.selectedRegion = id;
+  renderRegions();
+  const r = state.regions.find(x => x.id === id);
+  document.getElementById('region-detail').innerHTML = `
+    <div class="card-raised">
+      <div class="section-title">${r.name} — data collection snapshot</div>
+      <p style="font-size:12px;color:#5f5e5a;margin-bottom:12px">Active input weights for this region (set in Curriculum tab)</p>
+      ${[['Local surveys','local','bar-purple'],['Government assessments','gov','bar-teal'],
+         ['Global / independent eval','global','bar-amber'],['Citizen feedback','citizen','bar-blue']
+        ].map(([label,key,cls])=>`
+        <div class="row">
+          <span style="font-size:13px;color:#5f5e5a;min-width:180px">${label}</span>
+          <div class="bar-wrap"><div class="bar ${cls}" style="width:${state.weights[key]}%"></div></div>
+          <span style="font-size:12px;font-weight:500;min-width:36px;text-align:right">${state.weights[key]}%</span>
+        </div>`).join('')}
+      <hr class="divider">
+      <p style="font-size:13px;color:#5f5e5a">
+        Officer: <strong style="color:#1a1a18">${r.officer}</strong>
+      </p>
+    </div>`;
+}
+
+function renderCurriculum(){
+  const active = deployedModules();
+  document.getElementById('core-modules').innerHTML = state.modules.core.map(m => `
+    <div class="module-row">
+      <span class="module-name">${m.name}</span>
+      <span class="tag tag-teal">active</span>
+    </div>`).join('');
+  document.getElementById('local-modules').innerHTML = state.modules.local.map(m => {
+    const on = active.includes(m);
+    return `<div class="module-row">
+      <span class="module-name">${m.name}</span>
+      <span class="tag ${on?'tag-green':'tag-amber'}">${on?'deployed':'standby'}</span>
+    </div>`;
+  }).join('');
+}
+
+function renderOfficers(){
+  const ok   = parseInt(document.getElementById('thresh-ok').value)   || 55;
+  const warn = parseInt(document.getElementById('thresh-warn').value) || 40;
+  document.getElementById('officer-table').innerHTML = state.regions.map(r => {
+    const avg3   = Math.round((r.literacy + r.critical + r.civic) / 3);
+    const chip   = avg3 >= ok ? 'score-hi' : avg3 >= warn ? 'score-md' : 'score-lo';
+    const status = avg3 >= ok ? 'performing' : avg3 >= warn ? 'review' : 'intervention';
+    const sc = (v) => `<span class="score-chip ${v>=ok?'score-hi':v>=warn?'score-md':'score-lo'}">${v}%</span>`;
+    return `<div class="officer-row">
+      <span>${r.officer} <span style="color:#888780;font-size:11px">${r.name}</span></span>
+      ${sc(r.literacy)} ${sc(r.critical)} ${sc(r.civic)}
+      <span class="score-chip ${chip}">${status}</span>
+    </div>`;
+  }).join('');
+}
+
+function renderFunding(){
+  const total = state.funding.national + state.funding.global + state.funding.perf;
+  document.getElementById('fund-alloc').innerHTML = `
+    <p style="font-size:13px;color:#5f5e5a">
+      Total fund pool: <strong style="color:#1a1a18">${total}%</strong> of baseline
+    </p>
+    <p style="font-size:12px;color:#888780;margin-top:4px">
+      ${total < 50 ? 'Under-resourced — consider increasing investment' : 'Adequate funding model'}
+    </p>`;
+  const sorted = [...state.regions].sort((a,b) => b.need - a.need);
+  document.getElementById('fund-bars').innerHTML = sorted.map(r => {
+    const alloc = Math.round((r.need/100)*total*0.4 + state.funding.global*0.3);
+    return `<div style="display:flex;align-items:center;gap:10px;margin-bottom:9px">
+      <span style="font-size:12px;color:#5f5e5a;min-width:150px">${r.name}</span>
+      <div class="bar-wrap"><div class="bar bar-purple" style="width:${Math.min(alloc,100)}%"></div></div>
+      <span style="font-size:12px;font-weight:500;min-width:32px">${alloc}u</span>
+      <span class="tag ${r.need>75?'tag-coral':r.need>55?'tag-amber':'tag-teal'}">
+        ${r.need>75?'high need':r.need>55?'mid need':'stable'}
+      </span>
+    </div>`;
+  }).join('');
+}
+
+/* ═══════════════════════════════════════════
+   INTERACTIVE CONTROLS
+═══════════════════════════════════════════ */
+function updateWeights(){
+  ['local','gov','global','citizen'].forEach(k => {
+    state.weights[k] = parseInt(document.getElementById('w-'+k).value);
+    document.getElementById('wv-'+k).textContent = state.weights[k]+'%';
+  });
+  const max     = Math.max(...Object.values(state.weights));
+  const dominant= max > 60 ? 'high' : max > 45 ? 'moderate' : 'low';
+  document.getElementById('bias-index').textContent = dominant;
+  if(state.selectedRegion) selectRegion(state.selectedRegion);
+}
+
+function updateFunding(){
+  ['national','global','perf'].forEach(k => {
+    state.funding[k] = parseInt(document.getElementById('f-'+k).value);
+    document.getElementById('fv-'+k).textContent = state.funding[k]+'%';
+  });
+  renderFunding();
+}
+
+/* ═══════════════════════════════════════════
+   RUN CYCLE — the simulation engine
+   This is where you can customize improvement rates.
+═══════════════════════════════════════════ */
+function runCycle(){
+  const m      = globalMetrics();
+  state.history.push({...m});
+
+  const deployed   = deployedModules();
+  const biasRisk   = Math.max(...Object.values(state.weights)) > 60;
+
+  state.regions.forEach(r => {
+    /* Core improvement per cycle (change these numbers to adjust the model) */
+    const coreGain   = 2 + Math.round(Math.random() * 2);   // 2-4 points from core curriculum
+    const localGain  = deployed.length > 0
+                       ? Math.round(deployed.length * 1.5 + Math.random() * 2) : 0;
+    const fundBoost  = (state.funding.global > 25 && r.need > 70) ? 2 : 0;
+    const biasPenalty= biasRisk ? -1 : 0;
+
+    r.literacy = Math.min(99, r.literacy + coreGain
+      + (r.issues.some(i=>i.includes('literacy')) ? Math.round(localGain*0.5) : 0)
+      + fundBoost + biasPenalty);
+
+    r.critical = Math.min(99, r.critical + coreGain
+      + (deployed.find(d=>d.impact.includes('critical')) ? Math.round(localGain*0.4) : 0)
+      + biasPenalty);
+
+    r.civic    = Math.min(99, r.civic + Math.round(coreGain*0.8)
+      + (deployed.find(d=>d.impact.includes('civic'))    ? Math.round(localGain*0.4) : 0)
+      + biasPenalty);
+
+    r.digital  = Math.min(99, r.digital + Math.round(coreGain*0.9)
+      + (deployed.find(d=>d.impact.includes('digital'))  ? Math.round(localGain*0.4) : 0)
+      + fundBoost + biasPenalty);
+  });
+
+  state.cycle++;
+  document.getElementById('cycle-label').textContent = state.cycle;
+
+  /* Generate alerts */
+  const alerts = [];
+  const ok   = parseInt(document.getElementById('thresh-ok').value)   || 55;
+  const warn = parseInt(document.getElementById('thresh-warn').value) || 40;
+
+  if(biasRisk)
+    alerts.push({type:'warn', msg:'Bias risk detected — one data source dominates. Rebalance input weights.'});
+  if(deployed.length >= 4)
+    alerts.push({type:'ok',   msg:`${deployed.length} adaptive modules deployed this cycle based on regional need.`});
+  if(state.funding.global < 15)
+    alerts.push({type:'warn', msg:'Global cooperation pool is low — high-need regions may fall behind.'});
+
+  const under = state.regions.filter(r => Math.round((r.literacy+r.critical+r.civic)/3) < warn);
+  if(under.length > 0)
+    alerts.push({type:'warn', msg:`Intervention triggered for: ${under.map(r=>r.officer).join(', ')}`});
+
+  document.getElementById('alerts').innerHTML = alerts
+    .map(a=>`<div class="alert alert-${a.type}">${a.msg}</div>`).join('');
+
+  const nm = globalMetrics();
+  addLog(`Cycle ${state.cycle}: literacy ${nm.literacy}%, critical ${nm.critical}%, ` +
+         `civic ${nm.civic}%, digital ${nm.digital}% | ${deployed.length} local modules active`);
+
+  /* Refresh all panels */
+  renderMetrics(); renderTrendBars(); renderRegions();
+  renderCurriculum(); renderOfficers(); renderFunding();
+  if(state.selectedRegion) selectRegion(state.selectedRegion);
+}
+
+/* ═══════════════════════════════════════════
+   INIT — runs once when the page loads
+═══════════════════════════════════════════ */
+(function init(){
+  renderMetrics(); renderTrendBars(); renderRegions();
+  renderCurriculum(); renderOfficers(); renderFunding();
+  addLog('System initialized. Baseline data loaded for '
+    + state.regions.length + ' regions. Press "Run cycle" to begin.');
+})();
+</script>
+</body>
+</html>
